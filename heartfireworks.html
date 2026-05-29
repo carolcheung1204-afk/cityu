@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>爱心烟花</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden}
+canvas{width:100vw;height:100vh;display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = c
+const ctx = canvas.getContext('2d')
+let w,h,rockets = [],fallParticles = []
+
+function resize(){
+  w = canvas.width = innerWidth
+  h = canvas.height = innerHeight
+}
+resize()
+window.onresize = resize
+
+function heartPoint(t){
+  return {
+    x: 16*Math.pow(Math.sin(t),3),
+    y: -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))
+  }
+}
+
+class Rocket{
+  constructor(){
+    this.x = Math.random()*w
+    this.y = h
+    this.targetY = h * 0.3
+    this.speedY = -6
+    this.particles = []
+    this.exploded = false
+    this.hue = Math.random()*30 + 330
+  }
+
+  update(){
+    if(!this.exploded){
+      this.y += this.speedY
+      if(this.y <= this.targetY){
+        this.explode()
+      }
+      ctx.fillStyle = `hsl(${this.hue},100%,70%)`
+      ctx.beginPath()
+      ctx.arc(this.x,this.y,3,0,Math.PI*2)
+      ctx.fill()
+    }else{
+      this.particles.forEach(p=>{
+        p.x += p.vx
+        p.y += p.vy
+        p.vy += 0.05
+        p.alpha -= 0.015
+        if(p.alpha>0){
+          ctx.fillStyle = `hsla(${this.hue},100%,60%,${p.alpha})`
+          ctx.beginPath()
+          ctx.arc(p.x,p.y,p.r,0,Math.PI*2)
+          ctx.fill()
+        }
+      })
+    }
+  }
+
+  explode(){
+    this.exploded = true
+    for(let i=0;i<400;i++){
+      let pos = heartPoint(Math.random()*Math.PI*2)
+      let scale = 12
+      let px = this.x + pos.x * scale
+      let py = this.y + pos.y * scale
+      this.particles.push({
+        x: px,
+        y: py,
+        vx: (px-this.x)*0.02,
+        vy: (py-this.y)*0.02,
+        r: Math.random()*2+1,
+        alpha: 1
+      })
+    }
+  }
+}
+
+function createFall(){
+  fallParticles.push({
+    x: Math.random()*w,
+    y: -10,
+    size: Math.random()*3+1,
+    speedY: Math.random()+1,
+    speedX: Math.random()-0.5,
+    hue: Math.random()*30+330
+  })
+}
+
+function draw(){
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'
+  ctx.fillRect(0,0,w,h)
+
+  if(Math.random()>0.97) rockets.push(new Rocket())
+
+  rockets.forEach(r=>r.update())
+  rockets = rockets.filter(r=>{
+    if(r.exploded){
+      return r.particles.some(p=>p.alpha>0)
+    }
+    return true
+  })
+
+  if(Math.random()>0.92) createFall()
+  fallParticles.forEach((p,i)=>{
+    p.y += p.speedY
+    p.x += p.speedX
+    ctx.fillStyle = `hsl(${p.hue},100%,65%)`
+    ctx.beginPath()
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2)
+    ctx.fill()
+    if(p.y>h) fallParticles.splice(i,1)
+  })
+
+  requestAnimationFrame(draw)
+}
+draw()
+</script>
+</body>
+</html>
